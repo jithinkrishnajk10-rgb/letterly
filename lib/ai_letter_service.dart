@@ -75,6 +75,7 @@ Return only this format. Do not add explanations.
         throw Exception('Gemini returned an empty response.');
       }
 
+      // Extract subject and body.
       var match = RegExp(
         r'SUBJECT:\s*(.*?)\s*BODY:\s*([\s\S]*)',
         caseSensitive: false,
@@ -149,7 +150,14 @@ $generatedBody
         'subject': generatedSubject,
         'body': generatedBody,
       };
-    } catch (e) {
+    } catch (e, stackTrace) {
+      // Print the actual error in the terminal.
+      print('========== AI GENERATION ERROR ==========');
+      print('ERROR: $e');
+      print('ERROR TYPE: ${e.runtimeType}');
+      print('STACK TRACE: $stackTrace');
+      print('=========================================');
+
       throw Exception('AI generation failed: $e');
     }
   }

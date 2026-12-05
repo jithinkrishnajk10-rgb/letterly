@@ -1,4 +1,6 @@
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
@@ -51,6 +53,8 @@ class _LetterPreviewScreenState extends State<LetterPreviewScreen> {
   final FirebaseService firebaseService = FirebaseService();
   final AILetterService aiLetterService = AILetterService();
 
+  static const Color primaryColor = Color(0xFF3457D5);
+
   bool isSaving = false;
   bool isGenerating = false;
   bool isDownloading = false;
@@ -76,7 +80,6 @@ class _LetterPreviewScreenState extends State<LetterPreviewScreen> {
           '${now.year}',
     );
 
-    // Extract student details.
     final studentLines = widget.from
         .split('\n')
         .map((line) => line.trim())
@@ -98,7 +101,6 @@ class _LetterPreviewScreenState extends State<LetterPreviewScreen> {
         ? '$initialStudentName [$roll]'
         : initialStudentName;
 
-    // From section.
     fromController = TextEditingController(
       text: [
         nameWithRoll,
@@ -108,7 +110,6 @@ class _LetterPreviewScreenState extends State<LetterPreviewScreen> {
       ].where((line) => line.trim().isNotEmpty).join('\n'),
     );
 
-    // To section.
     toController = TextEditingController(
       text: [
         widget.to.trim(),
@@ -141,7 +142,6 @@ class _LetterPreviewScreenState extends State<LetterPreviewScreen> {
     );
   }
 
-  // Student name.
   String get studentName {
     final firstLine =
         fromController.text.trim().split('\n').first;
@@ -151,7 +151,6 @@ class _LetterPreviewScreenState extends State<LetterPreviewScreen> {
         .trim();
   }
 
-  // Complete letter for Firebase.
   String getCompleteLetter() {
     return '''
 Date: ${dateController.text.trim()}
@@ -294,9 +293,9 @@ $studentName
   late pw.Font pdfRegularFont;
   late pw.Font pdfBoldFont;
 
-  // PDF text style.
+  // PDF text style: 12 pt Times New Roman.
   pw.TextStyle pdfTextStyle({
-    double fontSize = 11,
+    double fontSize = 12,
     bool bold = false,
   }) {
     return pw.TextStyle(
@@ -306,7 +305,6 @@ $studentName
   }
 
   // PDF header image.
-  // The right value replaces the unsupported width parameter.
   pw.Widget pdfHeaderImage(pw.MemoryImage headerImage) {
     final headerWidth = PdfPageFormat.a4.width - 80;
 
@@ -319,15 +317,15 @@ $studentName
             width: headerWidth,
             fit: pw.BoxFit.contain,
           ),
-
-          // White strip covers the unwanted vertical line.
           pw.Positioned(
             left: 0,
             top: 0,
             bottom: 0,
-            right: headerWidth * 0.975,
-            child: pw.Container(
-              color: PdfColors.white,
+            child: pw.SizedBox(
+              width: headerWidth * 0.025,
+              child: pw.Container(
+                color: PdfColors.white,
+              ),
             ),
           ),
         ],
@@ -335,7 +333,7 @@ $studentName
     );
   }
 
-  // Individual PDF signature.
+  // PDF signature.
   pw.Widget pdfSignature(String title) {
     return pw.Expanded(
       child: pw.Column(
@@ -360,7 +358,7 @@ $studentName
     );
   }
 
-  // Signature footer.
+  // PDF signature footer.
   pw.Widget pdfSignatureFooter() {
     return pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.end,
@@ -374,7 +372,7 @@ $studentName
     );
   }
 
-  // Download letter as PDF.
+  // Download PDF.
   Future<void> downloadLetterAsPdf() async {
     if (isDownloading || isSaving || isGenerating) return;
 
@@ -392,7 +390,6 @@ $studentName
       pdfRegularFont = pw.Font.ttf(regularFontData);
       pdfBoldFont = pw.Font.ttf(boldFontData);
 
-      // Load college header image.
       final headerBytes =
       await rootBundle.load('assets/images/srec_header.jpeg');
 
@@ -404,14 +401,12 @@ $studentName
       pdf.addPage(
         pw.MultiPage(
           pageFormat: PdfPageFormat.a4,
-
           margin: const pw.EdgeInsets.fromLTRB(
             40,
             30,
             40,
             90,
           ),
-
           footer: (context) {
             if (context.pageNumber != context.pagesCount) {
               return pw.SizedBox();
@@ -422,17 +417,14 @@ $studentName
               child: pdfSignatureFooter(),
             );
           },
-
           build: (context) {
             return [
-              // College header without the left vertical line.
               pw.Center(
                 child: pdfHeaderImage(headerImage),
               ),
 
               pw.SizedBox(height: 12),
 
-              // Date.
               pw.Align(
                 alignment: pw.Alignment.centerRight,
                 child: pw.Text(
@@ -443,7 +435,6 @@ $studentName
 
               pw.SizedBox(height: 10),
 
-              // From.
               pw.Text(
                 'From',
                 style: pdfTextStyle(bold: true),
@@ -456,7 +447,6 @@ $studentName
 
               pw.SizedBox(height: 10),
 
-              // To.
               pw.Text(
                 'To',
                 style: pdfTextStyle(bold: true),
@@ -469,7 +459,6 @@ $studentName
 
               pw.SizedBox(height: 10),
 
-              // Subject.
               pw.Text(
                 'Subject',
                 style: pdfTextStyle(bold: true),
@@ -482,7 +471,6 @@ $studentName
 
               pw.SizedBox(height: 12),
 
-              // Salutation.
               pw.Text(
                 salutationController.text.trim(),
                 style: pdfTextStyle(bold: true),
@@ -490,7 +478,6 @@ $studentName
 
               pw.SizedBox(height: 8),
 
-              // Letter body.
               pw.Text(
                 bodyController.text.trim(),
                 style: pdfTextStyle(),
@@ -499,7 +486,6 @@ $studentName
 
               pw.SizedBox(height: 12),
 
-              // Thank you.
               pw.Text(
                 thanksController.text.trim(),
                 style: pdfTextStyle(),
@@ -507,7 +493,6 @@ $studentName
 
               pw.SizedBox(height: 18),
 
-              // Closing and student name.
               pw.Align(
                 alignment: pw.Alignment.centerRight,
                 child: pw.Column(
@@ -536,7 +521,7 @@ $studentName
 
       await Printing.sharePdf(
         bytes: pdfBytes,
-        filename: 'LETTRA_Letter.pdf',
+        filename: 'LETTERLY_Letter.pdf',
       );
     } catch (e) {
       if (!mounted) return;
@@ -556,22 +541,23 @@ $studentName
     }
   }
 
-  // Preview text style.
+  // Responsive preview text style.
   TextStyle letterStyle({
     double fontSize = 10,
     FontWeight fontWeight = FontWeight.normal,
     double height = 1.15,
+    double scale = 1,
   }) {
     return TextStyle(
       fontFamily: 'Times New Roman',
-      fontSize: fontSize,
+      fontSize: fontSize * scale,
       fontWeight: fontWeight,
       color: Colors.black,
       height: height,
     );
   }
 
-  // Editable text field.
+  // Editable document field.
   Widget editableField(
       TextEditingController controller, {
         double fontSize = 10,
@@ -579,6 +565,7 @@ $studentName
         int minLines = 1,
         int? maxLines = 1,
         TextAlign textAlign = TextAlign.left,
+        double scale = 1,
       }) {
     return TextField(
       controller: controller,
@@ -588,6 +575,7 @@ $studentName
       style: letterStyle(
         fontSize: fontSize,
         fontWeight: fontWeight,
+        scale: scale,
       ),
       decoration: const InputDecoration(
         border: InputBorder.none,
@@ -598,17 +586,18 @@ $studentName
   }
 
   // Section heading.
-  Widget sectionHeading(String title) {
+  Widget sectionHeading(String title, double scale) {
     return Text(
       title,
       style: letterStyle(
         fontSize: 10,
         fontWeight: FontWeight.bold,
+        scale: scale,
       ),
     );
   }
 
-  // Preview header with vertical line covered.
+  // Preview header image.
   Widget previewHeaderImage(double headerWidth) {
     return SizedBox(
       width: headerWidth,
@@ -623,7 +612,7 @@ $studentName
               return Center(
                 child: Text(
                   'SREC COLLEGE HEADER',
-                  style: letterStyle(
+                  style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
                   ),
@@ -631,8 +620,6 @@ $studentName
               );
             },
           ),
-
-          // White strip covers the unwanted vertical line.
           Positioned(
             left: 0,
             top: 0,
@@ -647,25 +634,75 @@ $studentName
     );
   }
 
-  // Preview signature block.
-  Widget signatureBlock(TextEditingController controller) {
+  // Preview signature.
+  Widget signatureBlock(
+      TextEditingController controller,
+      double scale,
+      ) {
     return Expanded(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(height: 22),
+          SizedBox(height: 22 * scale),
           Container(
             height: 1,
             color: Colors.black87,
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4 * scale),
           editableField(
             controller,
             fontSize: 8,
             fontWeight: FontWeight.w600,
             textAlign: TextAlign.center,
+            scale: scale,
           ),
         ],
+      ),
+    );
+  }
+
+  // Responsive action button.
+  Widget actionButton({
+    required double width,
+    required VoidCallback? onPressed,
+    required IconData icon,
+    required String label,
+    required Color backgroundColor,
+    bool loading = false,
+    bool outlined = false,
+  }) {
+    return SizedBox(
+      width: width,
+      height: 50,
+      child: outlined
+          ? OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon),
+        label: Text(label),
+      )
+          : ElevatedButton.icon(
+        onPressed: onPressed,
+        icon: loading
+            ? const SizedBox(
+          height: 18,
+          width: 18,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: Colors.white,
+          ),
+        )
+            : Icon(icon),
+        label: Text(
+          label,
+          textAlign: TextAlign.center,
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: backgroundColor,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
       ),
     );
   }
@@ -690,326 +727,325 @@ $studentName
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    final pageWidth = screenWidth - 32;
-    final pageHeight = pageWidth * 297 / 210;
-
-    final pagePadding = pageWidth * 0.045;
-    final headerWidth = pageWidth - (pagePadding * 2);
-
     return Scaffold(
       backgroundColor: const Color(0xFFE9EBF0),
 
       appBar: AppBar(
-        title: Text(
+        title: const Text(
           'Edit Your Letter',
-          style: letterStyle(
-            fontSize: 18,
+          style: TextStyle(
             fontWeight: FontWeight.bold,
           ),
         ),
         backgroundColor: const Color(0xFFF7F8FC),
+        elevation: 0,
       ),
 
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 15,
-        ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final screenWidth = constraints.maxWidth;
 
-        child: Column(
-          children: [
-            Text(
-              'A4 DOCUMENT PREVIEW',
-              style: letterStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-              ).copyWith(
-                letterSpacing: 1,
-                color: const Color(0xFF3457D5),
-              ),
-            ),
+          // A4 preview width with a desktop maximum.
+          final pageWidth = math.min(
+            794.0,
+            screenWidth - 32,
+          );
 
-            const SizedBox(height: 10),
+          final pageHeight = pageWidth * 297 / 210;
 
-            // A4 document preview.
-            Container(
-              width: pageWidth,
-              height: pageHeight,
-              padding: EdgeInsets.all(pagePadding),
+          // Scale all preview elements together.
+          final scale = pageWidth / 794;
 
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.12),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+          final pagePadding = pageWidth * 0.045;
+          final headerWidth = pageWidth - (pagePadding * 2);
+
+          // Action buttons become two columns on larger screens.
+          final isDesktop = screenWidth >= 700;
+
+          final actionWidth = math.min(
+            794.0,
+            screenWidth - 32,
+          );
+
+          final buttonWidth = isDesktop
+              ? (actionWidth - 12) / 2
+              : actionWidth;
+
+          return SingleChildScrollView(
+            child: Center(
+              child: SizedBox(
+                width: math.min(
+                  850.0,
+                  screenWidth,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 20,
                   ),
-                ],
-              ),
-
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // College header.
-                  previewHeaderImage(headerWidth),
-
-                  const SizedBox(height: 12),
-
-                  // Date.
-                  editableField(
-                    dateController,
-                    fontSize: 10,
-                    textAlign: TextAlign.right,
-                  ),
-
-                  const SizedBox(height: 3),
-
-                  // From without colon.
-                  sectionHeading('From'),
-
-                  editableField(
-                    fromController,
-                    fontSize: 10,
-                    minLines: 4,
-                    maxLines: 4,
-                  ),
-
-                  const SizedBox(height: 3),
-
-                  // To without colon.
-                  sectionHeading('To'),
-
-                  editableField(
-                    toController,
-                    fontSize: 10,
-                    minLines: 3,
-                    maxLines: 3,
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  // Subject without colon.
-                  sectionHeading('Subject'),
-
-                  editableField(
-                    subjectController,
-                    fontSize: 10,
-                    minLines: 1,
-                    maxLines: 2,
-                    fontWeight: FontWeight.w600,
-                  ),
-
-                  const SizedBox(height: 5),
-
-                  // Salutation.
-                  editableField(
-                    salutationController,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  // Letter body.
-                  Expanded(
-                    child: TextField(
-                      controller: bodyController,
-                      expands: true,
-                      maxLines: null,
-                      textAlignVertical: TextAlignVertical.top,
-                      style: letterStyle(
-                        fontSize: 10,
-                        height: 1.2,
-                      ),
-                      decoration: const InputDecoration(
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.zero,
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-
-                  // Thank you.
-                  editableField(
-                    thanksController,
-                    fontSize: 10,
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  // Closing and student name.
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        editableField(
-                          closingController,
-                          fontSize: 10,
-                          textAlign: TextAlign.right,
-                        ),
-
-                        const SizedBox(height: 3),
-
-                        Text(
-                          studentName,
-                          textAlign: TextAlign.right,
-                          style: letterStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  // Signatures at bottom of preview.
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  child: Column(
                     children: [
-                      signatureBlock(tutorController),
-                      const SizedBox(width: 6),
-                      signatureBlock(coordinatorController),
-                      const SizedBox(width: 6),
-                      signatureBlock(hodController),
+                      const Text(
+                        'A4 DOCUMENT PREVIEW',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1,
+                          color: primaryColor,
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // Responsive A4 document.
+                      Container(
+                        width: pageWidth,
+                        height: pageHeight,
+                        padding: EdgeInsets.all(pagePadding),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.12),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            previewHeaderImage(headerWidth),
+
+                            SizedBox(height: 12 * scale),
+
+                            editableField(
+                              dateController,
+                              fontSize: 10,
+                              textAlign: TextAlign.right,
+                              scale: scale,
+                            ),
+
+                            SizedBox(height: 3 * scale),
+
+                            sectionHeading('From', scale),
+
+                            editableField(
+                              fromController,
+                              fontSize: 10,
+                              minLines: 4,
+                              maxLines: 4,
+                              scale: scale,
+                            ),
+
+                            SizedBox(height: 3 * scale),
+
+                            sectionHeading('To', scale),
+
+                            editableField(
+                              toController,
+                              fontSize: 10,
+                              minLines: 3,
+                              maxLines: 3,
+                              scale: scale,
+                            ),
+
+                            SizedBox(height: 4 * scale),
+
+                            sectionHeading('Subject', scale),
+
+                            editableField(
+                              subjectController,
+                              fontSize: 10,
+                              minLines: 1,
+                              maxLines: 2,
+                              fontWeight: FontWeight.w600,
+                              scale: scale,
+                            ),
+
+                            SizedBox(height: 5 * scale),
+
+                            editableField(
+                              salutationController,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              scale: scale,
+                            ),
+
+                            SizedBox(height: 4 * scale),
+
+                            Expanded(
+                              child: TextField(
+                                controller: bodyController,
+                                expands: true,
+                                maxLines: null,
+                                textAlignVertical: TextAlignVertical.top,
+                                style: letterStyle(
+                                  fontSize: 10,
+                                  height: 1.2,
+                                  scale: scale,
+                                ),
+                                decoration: const InputDecoration(
+                                  border: InputBorder.none,
+                                  contentPadding: EdgeInsets.zero,
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+
+                            editableField(
+                              thanksController,
+                              fontSize: 10,
+                              scale: scale,
+                            ),
+
+                            SizedBox(height: 4 * scale),
+
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: Column(
+                                crossAxisAlignment:
+                                CrossAxisAlignment.end,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  editableField(
+                                    closingController,
+                                    fontSize: 10,
+                                    textAlign: TextAlign.right,
+                                    scale: scale,
+                                  ),
+
+                                  SizedBox(height: 3 * scale),
+
+                                  Text(
+                                    studentName,
+                                    textAlign: TextAlign.right,
+                                    style: letterStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      scale: scale,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            SizedBox(height: 4 * scale),
+
+                            Row(
+                              crossAxisAlignment:
+                              CrossAxisAlignment.end,
+                              children: [
+                                signatureBlock(
+                                  tutorController,
+                                  scale,
+                                ),
+                                SizedBox(width: 6 * scale),
+                                signatureBlock(
+                                  coordinatorController,
+                                  scale,
+                                ),
+                                SizedBox(width: 6 * scale),
+                                signatureBlock(
+                                  hodController,
+                                  scale,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 22),
+
+                      // Responsive action buttons.
+                      SizedBox(
+                        width: actionWidth,
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: [
+                            actionButton(
+                              width: buttonWidth,
+                              onPressed: isGenerating ||
+                                  isSaving ||
+                                  isDownloading
+                                  ? null
+                                  : generateWithAI,
+                              icon: Icons.auto_awesome,
+                              label: isGenerating
+                                  ? 'Generating with AI...'
+                                  : 'Generate Letter with AI',
+                              backgroundColor: const Color(0xFF6C43C6),
+                              loading: isGenerating,
+                            ),
+
+                            actionButton(
+                              width: buttonWidth,
+                              onPressed: isGenerating ||
+                                  isSaving ||
+                                  isDownloading
+                                  ? null
+                                  : resetLetter,
+                              icon: Icons.refresh,
+                              label: 'Reset Letter Body',
+                              backgroundColor: primaryColor,
+                              outlined: true,
+                            ),
+
+                            actionButton(
+                              width: buttonWidth,
+                              onPressed: isSaving ||
+                                  isGenerating ||
+                                  isDownloading
+                                  ? null
+                                  : saveLetterToFirebase,
+                              icon: Icons.cloud_upload_outlined,
+                              label: isSaving
+                                  ? 'Saving...'
+                                  : 'Save Letter to Firebase',
+                              backgroundColor: primaryColor,
+                              loading: isSaving,
+                            ),
+
+                            actionButton(
+                              width: buttonWidth,
+                              onPressed: isDownloading ||
+                                  isSaving ||
+                                  isGenerating
+                                  ? null
+                                  : downloadLetterAsPdf,
+                              icon: Icons.download,
+                              label: isDownloading
+                                  ? 'Preparing PDF...'
+                                  : 'Download Letter as PDF',
+                              backgroundColor: const Color(0xFF16845B),
+                              loading: isDownloading,
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 25),
+
+                      const Text(
+                        'LETTERLY • Smart Letter Generator',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey,
+                        ),
+                      ),
+
+                      const SizedBox(height: 15),
                     ],
                   ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 18),
-
-            // Generate with AI.
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                onPressed:
-                isGenerating || isSaving || isDownloading
-                    ? null
-                    : generateWithAI,
-                icon: isGenerating
-                    ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-                    : const Icon(Icons.auto_awesome),
-                label: Text(
-                  isGenerating
-                      ? 'Generating with AI...'
-                      : 'Generate Letter with AI',
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF6C43C6),
-                  foregroundColor: Colors.white,
                 ),
               ),
             ),
-
-            const SizedBox(height: 10),
-
-            // Reset.
-            SizedBox(
-              width: double.infinity,
-              height: 46,
-              child: OutlinedButton.icon(
-                onPressed:
-                isGenerating || isSaving || isDownloading
-                    ? null
-                    : resetLetter,
-                icon: const Icon(Icons.refresh),
-                label: Text(
-                  'Reset Letter Body',
-                  style: letterStyle(fontSize: 14),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            // Save to Firebase.
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                onPressed:
-                isSaving || isGenerating || isDownloading
-                    ? null
-                    : saveLetterToFirebase,
-                icon: isSaving
-                    ? const SizedBox(
-                  height: 18,
-                  width: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-                    : const Icon(Icons.cloud_upload_outlined),
-                label: Text(
-                  isSaving
-                      ? 'Saving...'
-                      : 'Save Letter to Firebase',
-                  style: letterStyle(fontSize: 14),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF3457D5),
-                  foregroundColor: Colors.white,
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            // Download PDF.
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                onPressed:
-                isDownloading || isSaving || isGenerating
-                    ? null
-                    : downloadLetterAsPdf,
-                icon: isDownloading
-                    ? const SizedBox(
-                  height: 18,
-                  width: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-                    : const Icon(Icons.download),
-                label: Text(
-                  isDownloading
-                      ? 'Preparing PDF...'
-                      : 'Download Letter as PDF',
-                  style: letterStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF16845B),
-                  foregroundColor: Colors.white,
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 20),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

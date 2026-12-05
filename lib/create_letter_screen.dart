@@ -21,6 +21,8 @@ class _CreateLetterScreenState extends State<CreateLetterScreen> {
   final TextEditingController purposeController =
   TextEditingController();
 
+  static const Color primaryColor = Color(0xFF3457D5);
+
   final List<String> toSuggestions = [
     'The Principal',
     'The Head of the Department',
@@ -44,7 +46,7 @@ class _CreateLetterScreenState extends State<CreateLetterScreen> {
 
   final List<String> rollSuggestions = ['7181'];
 
-  // Reusable input field.
+  // Reusable input field
   Widget inputField({
     required String label,
     required String hint,
@@ -68,17 +70,22 @@ class _CreateLetterScreenState extends State<CreateLetterScreen> {
         TextField(
           controller: controller,
           maxLines: maxLines,
+          keyboardType: TextInputType.multiline,
           decoration: InputDecoration(
             hintText: hint,
+            hintMaxLines: 2,
             filled: true,
             fillColor: Colors.white,
-            contentPadding: const EdgeInsets.all(15),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 15,
+              vertical: 16,
+            ),
 
             suffixIcon: suggestions != null
                 ? PopupMenuButton<String>(
               icon: const Icon(
                 Icons.keyboard_arrow_down,
-                color: Color(0xFF3457D5),
+                color: primaryColor,
                 size: 28,
               ),
               tooltip: 'View suggestions',
@@ -115,7 +122,7 @@ class _CreateLetterScreenState extends State<CreateLetterScreen> {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
-                color: Color(0xFF3457D5),
+                color: primaryColor,
                 width: 1.5,
               ),
             ),
@@ -127,7 +134,7 @@ class _CreateLetterScreenState extends State<CreateLetterScreen> {
     );
   }
 
-  // Generate letter.
+  // Generate letter
   void generateLetter() {
     if (toController.text.trim().isEmpty ||
         nameController.text.trim().isEmpty ||
@@ -152,7 +159,6 @@ class _CreateLetterScreenState extends State<CreateLetterScreen> {
       return;
     }
 
-    // Prepare From section using separate name and department.
     final fromDetails =
         '${nameController.text.trim()} '
         '[${rollController.text.trim()}]\n\n'
@@ -197,109 +203,148 @@ class _CreateLetterScreenState extends State<CreateLetterScreen> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: const Color(0xFFF7F8FC),
+        elevation: 0,
       ),
 
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final screenWidth = constraints.maxWidth;
 
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Let\'s get started!',
-              style: TextStyle(
-                fontSize: 25,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+          // Responsive form width
+          final formWidth = screenWidth > 1100
+              ? 750.0
+              : screenWidth > 700
+              ? 650.0
+              : screenWidth;
 
-            const SizedBox(height: 8),
+          final horizontalPadding =
+          screenWidth < 400 ? 16.0 : 24.0;
 
-            const Text(
-              'Enter a few details. LETTRA will take care of the wording.',
-              style: TextStyle(
-                color: Colors.grey,
-                fontSize: 14,
-              ),
-            ),
+          return SingleChildScrollView(
+            child: Center(
+              child: SizedBox(
+                width: formWidth,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: horizontalPadding,
+                    vertical: 25,
+                  ),
 
-            const SizedBox(height: 28),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Let's get started!",
+                        style: TextStyle(
+                          fontSize: screenWidth < 400 ? 23 : 27,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
 
-            // To field.
-            inputField(
-              label: 'To',
-              hint: 'Enter or select receiver designation',
-              controller: toController,
-              suggestions: toSuggestions,
-            ),
+                      const SizedBox(height: 8),
 
-            // Name field.
-            inputField(
-              label: 'Name',
-              hint: 'Enter your full name',
-              controller: nameController,
-            ),
+                      const Text(
+                        'Enter a few details. LETTERLY will take care of the wording.',
+                        style: TextStyle(
+                          color: Colors.grey,
+                          fontSize: 14,
+                        ),
+                      ),
 
-            // Roll number field.
-            inputField(
-              label: 'Roll Number',
-              hint: 'Example: 71811234567',
-              controller: rollController,
-              suggestions: rollSuggestions,
-            ),
+                      const SizedBox(height: 30),
 
-            // Department dropdown.
-            inputField(
-              label: 'Department',
-              hint: 'Select your department',
-              controller: departmentController,
-              suggestions: departmentSuggestions,
-            ),
+                      // To
+                      inputField(
+                        label: 'To',
+                        hint: 'Enter or select receiver designation',
+                        controller: toController,
+                        suggestions: toSuggestions,
+                      ),
 
-            // Subject field.
-            inputField(
-              label: 'Subject',
-              hint: 'Enter the subject of your letter',
-              controller: subjectController,
-            ),
+                      // Name
+                      inputField(
+                        label: 'Name',
+                        hint: 'Enter your full name',
+                        controller: nameController,
+                      ),
 
-            // Purpose field.
-            inputField(
-              label: 'What is this letter for?',
-              hint: 'Explain your purpose using simple words or keywords...',
-              controller: purposeController,
-              maxLines: 5,
-            ),
+                      // Roll Number
+                      inputField(
+                        label: 'Roll Number',
+                        hint: 'Example: 71811234567',
+                        controller: rollController,
+                        suggestions: rollSuggestions,
+                      ),
 
-            const SizedBox(height: 5),
+                      // Department
+                      inputField(
+                        label: 'Department',
+                        hint: 'Select your department',
+                        controller: departmentController,
+                        suggestions: departmentSuggestions,
+                      ),
 
-            // Generate button.
-            SizedBox(
-              width: double.infinity,
-              height: 55,
-              child: ElevatedButton.icon(
-                onPressed: generateLetter,
-                icon: const Icon(Icons.auto_awesome),
-                label: const Text(
-                  'Generate Letter with AI',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                      // Subject
+                      inputField(
+                        label: 'Subject',
+                        hint: 'Enter the subject of your letter',
+                        controller: subjectController,
+                      ),
+
+                      // Purpose
+                      inputField(
+                        label: 'What is this letter for?',
+                        hint: 'Explain your purpose using simple words or keywords...',
+                        controller: purposeController,
+                        maxLines: 5,
+                      ),
+
+                      const SizedBox(height: 5),
+
+                      // Generate Button
+                      SizedBox(
+                        width: double.infinity,
+                        height: 55,
+                        child: ElevatedButton.icon(
+                          onPressed: generateLetter,
+                          icon: const Icon(Icons.auto_awesome),
+                          label: const Text(
+                            'Generate Letter with AI',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryColor,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 30),
+
+                      const Center(
+                        child: Text(
+                          'LETTERLY • Smart Letter Generator',
+                          style: TextStyle(
+                            color: Colors.grey,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 15),
+                    ],
                   ),
                 ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF3457D5),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
               ),
             ),
-
-            const SizedBox(height: 25),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
